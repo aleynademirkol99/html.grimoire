@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Knowledge Grimoire — Widget</title>
+<style>
+  :root{
+    --bg:#0b0b0d; --card:#0f1113; --muted:#9aa0a6; --accent:#bfa07a;
+    --glass: rgba(255,255,255,0.03);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%; margin:0; background:linear-gradient(180deg,#040405 0%, #0b0b0d 60%); color:#eef0ee}
+  .wrap{max-width:1160px; margin:18px auto; padding:18px; border-radius:14px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); box-shadow:0 6px 30px rgba(0,0,0,0.6); }
+  header{display:flex; gap:12px; align-items:center; margin-bottom:14px}
+  .logo{width:54px; height:54px; border-radius:12px; background:linear-gradient(135deg,#111 0%, #222 100%); display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,0.03)}
+  .logo svg{width:36px; height:36px; opacity:0.9; filter:drop-shadow(0 2px 8px rgba(0,0,0,0.6))}
+  h1{font-size:18px; margin:0; letter-spacing:0.6px}
+  p.lead{margin:0; color:var(--muted); font-size:13px}
+  .controls{display:flex; gap:8px; margin:12px 0; flex-wrap:wrap}
+  .controls input, .controls select, .controls button{background:var(--glass); border:1px solid rgba(255,255,255,0.03); color:#e9e9e9; padding:8px 10px; border-radius:8px}
+  .grid{display:grid; grid-template-columns: 1fr 360px; gap:14px}
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.02)}
+  form{display:flex; flex-direction:column; gap:8px}
+  label{font-size:12px; color:var(--muted)}
+  input[type=text], textarea, select{background:transparent; border:1px dashed rgba(255,255,255,0.04); padding:8px; border-radius:8px; color:#eef0ee; min-height:36px}
+  textarea{min-height:90px; resize:vertical; padding-top:10px}
+  .btn{cursor:pointer; background:transparent; border:1px solid var(--accent); color:var(--accent); padding:8px 10px; border-radius:8px}
+  .btn.ghost{border:1px dashed rgba(255,255,255,0.06); color:var(--muted)}
+  .list{display:grid; gap:10px; margin-top:8px; max-height:560px; overflow:auto; padding-right:6px}
+  .card{padding:12px; border-radius:10px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.02); display:flex; flex-direction:column; gap:6px}
+  .card .title{font-weight:600; font-size:14px}
+  .meta{display:flex; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted)}
+  .tag{padding:4px 8px; border-radius:999px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.02); font-size:12px}
+  .actions{display:flex; gap:8px; margin-top:8px}
+  .small{font-size:12px;color:var(--muted)}
+  .searchwrap{display:flex; gap:8px; align-items:center; flex:1}
+  .flexrow{display:flex; gap:8px; align-items:center}
+  .footer{display:flex; justify-content:space-between; align-items:center; margin-top:10px; color:var(--muted); font-size:13px}
+  .pill{padding:6px 8px; border-radius:999px; border:1px solid rgba(255,255,255,0.03); background:rgba(255,255,255,0.01)}
+  .empty{padding:24px; text-align:center; color:var(--muted); border:1px dashed rgba(255,255,255,0.02); border-radius:10px}
+  @media(max-width:900px){ .grid{grid-template-columns: 1fr; } .wrap{margin:10px}}
+</style>
+</head>
+<body>
+<div class="wrap" role="application" aria-label="Knowledge Grimoire widget">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <!-- simple sigil -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2v20"></path>
+        <circle cx="12" cy="8" r="3"></circle>
+        <path d="M5 16c2-2.5 4-3 7-3s5 0.5 7 3"></path>
+      </svg>
+    </div>
+    <div>
+      <h1>Knowledge Grimoire</h1>
+      <p class="lead">Esoteric knowledge — links, notes, articles. Stored in your browser.</p>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="searchwrap">
+      <input id="q" placeholder="search title, note, tag or source..." style="min-width:320px"/>
+      <select id="filterType"><option value="">All Types</option><option>Article</option><option>Video</option><option>Book</option><option>PDF</option><option>Note</option></select>
+      <select id="filterStatus"><option value="">All Statuses</option><option>To Read</option><option>In Progress</option><option>Finished</option><option>Important</option></select>
+      <button id="clearFilters" class="btn ghost">Clear</button>
+    </div>
+    <div class="flexrow">
+      <button id="importBtn" class="btn ghost">Import JSON</button>
+      <button id="exportBtn" class="btn">Export</button>
+      <button id="clearAll" class="btn ghost">Clear All</button>
+    </div>
+  </div>
+
+  <div class="grid" role="region">
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <div style="display:flex; gap:8px; align-items:center">
+          <div class="pill">Entries: <span id="count">0</span></div>
+          <div class="pill">Tags: <span id="tagscount">0</span></div>
+        </div>
+        <div class="small">LocalStorage • Private to this browser</div>
+      </div>
+
+      <div class="list" id="list"></div>
+      <div id="emptyHint" class="empty" style="display:none">No entries yet — create one on the right ✨</div>
+
+      <div class="footer">
+        <div>Tip: separate tags by commas (e.g. Jung,Alchemy,Symbols)</div>
+        <div class="small">Created with ☾</div>
+      </div>
+    </div>
+
+    <aside class="panel" aria-label="Add or edit entry">
+      <form id="entryForm" autocomplete="off">
+        <input type="hidden" id="entryId" />
+        <label>Title</label>
+        <input id="title" type="text" placeholder="Title — e.g. 'On Dream Symbols'"/>
+        <label>Type</label>
+        <select id="type"><option>Article</option><option>Video</option><option>Book</option><option>PDF</option><option>Note</option></select>
+        <label>Source URL</label>
+        <input id="source" type="text" placeholder="https://... or author / journal"/>
+        <label>Tags (comma separated)</label>
+        <input id="tags" type="text" placeholder="dreams, jung, archetypes"/>
+        <label>Status</label>
+        <select id="status"><option>To Read</option><option>In Progress</option><option>Finished</option><option>Important</option></select>
+        <label>Notes</label>
+        <textarea id="notes" placeholder="Short annotation or summary..."></textarea>
+
+        <div style="display:flex; gap:8px; margin-top:8px">
+          <button type="submit" class="btn">Save Entry</button>
+          <button id="reset" type="button" class="btn ghost">Reset</button>
+          <button id="newFromSel" type="button" class="btn ghost" style="margin-left:auto">New From Clipboard</button>
+        </div>
+      </form>
+
+      <hr style="border:none; height:1px; background:rgba(255,255,255,0.02); margin:12px 0"/>
+
+      <div style="display:flex; gap:8px; flex-direction:column">
+        <button id="sample" class="btn ghost">Add Sample Entries</button>
+        <div style="display:flex; gap:8px">
+          <button id="sortAlpha" class="btn ghost">Sort A→Z</button>
+          <button id="sortNew" class="btn">Sort New→Old</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'grimoire_v1';
+  const q = id=>document.getElementById(id);
+
+  // state
+  let entries = [];
+
+  // util
+  function id(){
+    return 'id_' + Math.random().toString(36).slice(2,9);
+  }
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    render();
+  }
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      entries = raw ? JSON.parse(raw) : [];
+    }catch(e){ entries = []; }
+  }
+  function formatDate(ts){ const d=new Date(ts); return d.toLocaleString(); }
+
+  // UI render
+  function render(){
+    const list = q('list');
+    list.innerHTML = '';
+    const filterQ = q('q').value.trim().toLowerCase();
+    const fType = q('filterType').value;
+    const fStatus = q('filterStatus').value;
+
+    let visible = entries.slice();
+
+    if (filterQ) visible = visible.filter(e=>{
+      return (e.title||'').toLowerCase().includes(filterQ) ||
+             (e.notes||'').toLowerCase().includes(filterQ) ||
+             (e.source||'').toLowerCase().includes(filterQ) ||
+             (e.tags||[]).join(' ').toLowerCase().includes(filterQ);
+    });
+    if (fType) visible = visible.filter(e=>e.type===fType);
+    if (fStatus) visible = visible.filter(e=>e.status===fStatus);
+
+    q('count').textContent = entries.length;
+    // tags count
+    const allTags = new Set(); entries.forEach(e=> (e.tags||[]).forEach(t=>allTags.add(t)));
+    q('tagscount').textContent = allTags.size;
+
+    if (!visible.length){
+      q('emptyHint').style.display = 'block';
+      return;
+    } else q('emptyHint').style.display = 'none';
+
+    visible.forEach(e=>{
+      const card = document.createElement('div'); card.className='card';
+      const title = document.createElement('div'); title.className='title';
+      const a = document.createElement('a'); a.href = e.source || '#'; a.target='_blank'; a.rel='noopener noreferrer';
+      a.textContent = e.title || '(no title)';
+      a.style.color = 'inherit'; a.style.textDecoration = 'none';
+      title.appendChild(a);
+      card.appendChild(title);
+
+      const meta = document.createElement('div'); meta.className='meta';
+      meta.innerHTML = `<div class="tag">${e.type||'Note'}</div><div class="tag">${e.status||''}</div><div class="small">${formatDate(e.created)}</div>`;
+      card.appendChild(meta);
+
+      if (e.tags && e.tags.length){
+        const tagsline = document.createElement('div'); tagsline.className='meta';
+        e.tags.slice(0,8).forEach(t=>{
+          const span = document.createElement('div'); span.className='tag'; span.textContent = t.trim();
+          tagsline.appendChild(span);
+        });
+        card.appendChild(tagsline);
+      }
+
+      if (e.notes){
+        const note = document.createElement('div'); note.className='small'; note.style.marginTop='6px'; note.textContent = e.notes;
+        card.appendChild(note);
+      }
+
+      const actions = document.createElement('div'); actions.className='actions';
+      const edit = document.createElement('button'); edit.className='btn ghost'; edit.textContent='Edit';
+      edit.onclick = ()=>{ populateForm(e.id); window.scrollTo({top:0, behavior:'smooth'}); };
+      const remove = document.createElement('button'); remove.className='btn ghost'; remove.textContent='Delete';
+      remove.onclick = ()=>{ if(confirm('Delete this entry?')){ entries = entries.filter(x=>x.id!==e.id); save(); } };
+      const open = document.createElement('button'); open.className='btn'; open.textContent='Open';
+      open.onclick = ()=>{ if(e.source && e.source.startsWith('http')) window.open(e.source, '_blank'); else alert('No valid URL'); };
+      actions.appendChild(open); actions.appendChild(edit); actions.appendChild(remove);
+      card.appendChild(actions);
+
+      list.appendChild(card);
+    });
+  }
+
+  // form
+  function populateForm(idVal){
+    const e = entries.find(x=>x.id===idVal);
+    if(!e) return;
+    q('entryId').value = e.id;
+    q('title').value = e.title||'';
+    q('type').value = e.type||'Article';
+    q('source').value = e.source||'';
+    q('tags').value = (e.tags||[]).join(', ');
+    q('status').value = e.status||'To Read';
+    q('notes').value = e.notes||'';
+  }
+  function resetForm(){
+    q('entryId').value='';
+    q('title').value=''; q('type').value='Article'; q('source').value=''; q('tags').value=''; q('status').value='To Read'; q('notes').value='';
+  }
+
+  // events
+  document.getElementById('entryForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    const eid = q('entryId').value || id();
+    const payload = {
+      id: eid,
+      title: q('title').value.trim(),
+      type: q('type').value,
+      source: q('source').value.trim(),
+      tags: q('tags').value.split(',').map(s=>s.trim()).filter(Boolean),
+      status: q('status').value,
+      notes: q('notes').value.trim(),
+      created: Date.now(),
+    };
+    const exists = entries.find(x=>x.id===eid);
+    if (exists){
+      // keep original created time
+      payload.created = exists.created;
+      entries = entries.map(x=> x.id===eid ? payload : x);
+    } else {
+      entries.unshift(payload);
+    }
+    save();
+    resetForm();
+  });
+
+  q('reset').addEventListener('click', function(){ resetForm(); });
+
+  q('q').addEventListener('input', render);
+  q('filterType').addEventListener('change', render);
+  q('filterStatus').addEventListener('change', render);
+  q('clearFilters').addEventListener('click', function(){
+    q('q').value=''; q('filterType').value=''; q('filterStatus').value=''; render();
+  });
+
+  q('clearAll').addEventListener('click', function(){
+    if(confirm('Clear all entries from this browser?')){ entries=[]; save(); resetForm(); }
+  });
+
+  q('exportBtn').addEventListener('click', function(){
+    const blob = new Blob([JSON.stringify(entries, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='grimoire_export.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+
+  q('importBtn').addEventListener('click', function(){
+    const inp = document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+    inp.onchange = e=>{
+      const file = e.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = evt=>{
+        try{
+          const data = JSON.parse(evt.target.result);
+          if(!Array.isArray(data)) throw 'Invalid';
+          // merge but avoid duplicates by id
+          const map = new Map(entries.map(x=>[x.id,x]));
+          data.forEach(x=> map.set(x.id || id(), x));
+          entries = Array.from(map.values()).sort((a,b)=>b.created - a.created);
+          save();
+          alert('Imported ' + data.length + ' items');
+        }catch(err){ alert('Failed to import: Invalid JSON'); }
+      };
+      reader.readAsText(file);
+    };
+    inp.click();
+  });
+
+  q('sample').addEventListener('click', function(){
+    const sample = [
+      { id:id(), title:'Jung — Archetypes & Collective Unconscious', type:'Article', source:'https://example.com/jung-archetypes', tags:['Jung','Psychology','Archetype'], status:'To Read', notes:'Classic intro to archetypes; useful for dreamwork.', created:Date.now()-1000*60*60*24*7 },
+      { id:id(), title:'Hermetic Principles (summary)', type:'Note', source:'', tags:['Hermeticism','Occult'], status:'Finished', notes:'As above, so below — seven principles.', created:Date.now()-1000*60*60*24*3 },
+    ];
+    entries = sample.concat(entries);
+    save();
+  });
+
+  q('sortAlpha').addEventListener('click', function(){
+    entries.sort((a,b)=> (a.title||'').localeCompare(b.title||''));
+    save();
+  });
+  q('sortNew').addEventListener('click', function(){
+    entries.sort((a,b)=> (b.created || 0) - (a.created || 0));
+    save();
+  });
+
+  // paste-to-new: read clipboard title/url if available
+  q('newFromSel').addEventListener('click', async function(){
+    try{
+      const text = await navigator.clipboard.readText();
+      q('title').value = text.split('\n')[0].slice(0,120) || '';
+      // detect url
+      const urlMatch = text.match(/https?:\/\/[^\s]+/);
+      if (urlMatch) q('source').value = urlMatch[0];
+      q('notes').value = text.slice(0,400);
+    }catch(e){ alert('Clipboard access not available in this context. You can paste manually.'); }
+  });
+
+  // initial load
+  load();
+  render();
+
+  // expose small API for hosting convenience
+  window.Grimoire = {
+    getAll: ()=>entries,
+    import: (arr)=>{ if(Array.isArray(arr)){ entries = arr; save(); } }
+  };
+
+})();
+</script>
+</body>
+</html>
